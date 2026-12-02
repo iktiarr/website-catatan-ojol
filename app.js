@@ -139,7 +139,7 @@ var KONFIG = { logo: 'img/logo.svg', avatar: 'img/avatar.svg' };
     cin.setAttribute('aria-label', 'Progres target ' + Math.round(r.bersih / tgt * 100) + ' persen dari ' + rp(tgt));
     requestAnimationFrame(function () { $('.cincin-isi', cin).style.strokeDashoffset = 100 - p * 100; });
     hitungNaik($('#persenTarget'), Math.max(0, Math.round(r.bersih / tgt * 100)), function (v) { return Math.round(v) + '%'; });
-    $('#bannerDemo').hidden = !D.demo;
+    if ($('#bannerDemo')) $('#bannerDemo').hidden = !D.demo;
 
     // order cepat
     $('#appCepatNama').textContent = D.atur.appCepat;
@@ -156,10 +156,12 @@ var KONFIG = { logo: 'img/logo.svg', avatar: 'img/avatar.svg' };
       return '<div class="baris-app"><span><i class="titik-app" style="background:' + WARNA_APP[x] + '"></i> ' + x + '</span><div class="rel"><div class="isi-rel" style="width:' + (v / maks * 100) + '%;background:' + WARNA_APP[x] + '"></div></div><b>' + rp(v) + '</b></div>';
     }).join('');
 
-    // log
+    // log (maks 5 terbaru agar ringkas sehalaman)
     var item = semuaItem().filter(function (x) { return new Date(x.waktu) >= a; });
-    $('#jumlahLog').textContent = item.length ? item.length + ' catatan' : '';
-    $('#logHari').innerHTML = item.length ? item.map(htmlItem).join('') :
+    $('#jumlahLog').innerHTML = item.length > 5
+      ? '<button type="button" class="tautan-kecil" data-hal="riwayat">Lihat semua (' + item.length + ') →</button>'
+      : (item.length ? item.length + ' catatan' : '');
+    $('#logHari').innerHTML = item.length ? item.slice(0, 5).map(htmlItem).join('') :
       '<li class="kosong" style="display:block">' + ikon('i-motor') + '<br>Belum ada catatan hari ini.<br>Tekan <b>Order selesai</b> setelah antar penumpang pertama.</li>';
   }
   function semuaItem() {
@@ -255,19 +257,71 @@ var KONFIG = { logo: 'img/logo.svg', avatar: 'img/avatar.svg' };
   }
 
   // ---------- Halaman: Riwayat ----------
-  var filterR = 'semua', batasR = 10;
+  var filterR = 'semua', tglRiwayat = kunciTgl(new Date());
   function renderRiwayat() {
-    var item = semuaItem().filter(function (x) { return filterR === 'semua' || x.jenis === filterR; });
-    var grup = {}, urutan = [];
-    item.forEach(function (x) { var k = kunciTgl(x.waktu); if (!grup[k]) { grup[k] = []; urutan.push(k); } grup[k].push(x); });
-    var tampil = urutan.slice(0, batasR);
+    var t = new Date(tglRiwayat + 'T00:00'), r = ringkas(t, tambahHari(t, 1));
+    var lbl = $('#lblRTgl');
+    if (lbl) lbl.textContent = t.getDate() + ' ' + BULAN[t.getMonth()] + ' ' + t.getFullYear();
+    var item = semuaItem().filter(function (x) {
+      return kunciTgl(x.waktu) === tglRiwayat && (filterR === 'semua' || x.jenis === filterR);
+    });
     var el = $('#daftarRiwayat');
-    if (!tampil.length) { el.innerHTML = '<div class="kartu kosong">' + ikon('i-daftar') + '<br>Belum ada catatan.</div>'; return; }
-    el.innerHTML = tampil.map(function (k, gi) {
-      var t = new Date(k + 'T00:00'), r = ringkas(t, tambahHari(t, 1));
-      return '<section class="grup" style="--i:' + Math.min(gi, 8) + '"><div class="grup-kepala"><span>' + HARI_P[t.getDay()] + ', ' + t.getDate() + ' ' + BULAN[t.getMonth()] + '</span><span class="' + (r.bersih < 0 ? 'minus' : '') + '">' + rp(r.bersih) + '</span></div><ul>' + grup[k].map(htmlItem).join('') + '</ul></section>';
-    }).join('') + (urutan.length > batasR ? '<button class="tombol lagi" data-aksi="lagi">Tampilkan hari sebelumnya</button>' : '');
+    var judulTgl = HARI_P[t.getDay()] + ', ' + t.getDate() + ' ' + BULAN[t.getMonth()] + ' ' + t.getFullYear();
+    if (!item.length) {
+      el.innerHTML = '<section class="grup"><div class="grup-kepala"><span>' + judulTgl + '</span><span class="kecil">0 catatan</span></div><div class="kartu kosong" style="border:0;box-shadow:none;padding:24px 8px">' + ikon('i-daftar') + '<br>Belum ada catatan pada tanggal ini.</div></section>';
+      return;
+    }
+    el.innerHTML = '<section class="grup"><div class="grup-kepala"><span>' + judulTgl + ' · <small class="kecil">' + item.length + ' catatan</small></span><span class="' + (r.bersih < 0 ? 'minus' : 'nominal plus') + '">Bersih ' + rp(r.bersih) + '</span></div><ul class="riwayat-grid">' + item.map(htmlItem).join('') + '</ul></section>';
   }
+  (function () {
+    var btn = $('#btnRTgl'); if (!btn) return;
+    var pop = document.createElement('div'); pop.className = 'cal-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Pilih tanggal');
+    document.body.appendChild(pop);
+    var viewBulan = new Date(tglRiwayat + 'T00:00');
+    function tutupCal() { pop.classList.remove('buka'); btn.setAttribute('aria-expanded', 'false'); }
+    function gambarCal() {
+      var y = viewBulan.getFullYear(), m = viewBulan.getMonth();
+      var adaMap = {};
+      D.order.forEach(function (o) { adaMap[kunciTgl(o.waktu)] = 1; });
+      D.keluar.forEach(function (k) { adaMap[kunciTgl(k.waktu)] = 1; });
+      var awal = new Date(y, m, 1), offset = awal.getDay();
+      var akhir = new Date(y, m + 1, 0).getDate(), hariSkr = kunciTgl(new Date());
+      var selHtml = '';
+      for (var i = 0; i < 42; i++) {
+        var d = new Date(y, m, i - offset + 1), k = kunciTgl(d);
+        if (i >= 35 && d.getMonth() !== m && i % 7 === 0) break;
+        var cls = 'cal-tgl' + (d.getMonth() !== m ? ' luar' : '') + (k === tglRiwayat ? ' aktif' : '') + (k === hariSkr ? ' hari-ini' : '') + (adaMap[k] ? ' ada' : '');
+        selHtml += '<button type="button" class="' + cls + '" data-tgl="' + k + '">' + d.getDate() + '</button>';
+      }
+      pop.innerHTML = '<div class="cal-head"><button type="button" class="cal-head-btn" data-cal="-1" aria-label="Bulan lalu">' + ikon('i-kiri') + '</button><b>' + BULAN[m] + ' ' + y + '</b><button type="button" class="cal-head-btn" data-cal="1" aria-label="Bulan depan">' + ikon('i-kanan') + '</button></div>' +
+        '<div class="cal-hari"><span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span></div>' +
+        '<div class="cal-grid">' + selHtml + '</div>' +
+        '<div class="cal-foot"><button type="button" class="cal-hariini-btn" data-cal="hariini">Hari ini</button></div>';
+    }
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (pop.classList.contains('buka')) return tutupCal();
+      viewBulan = new Date(tglRiwayat + 'T00:00'); viewBulan.setDate(1);
+      gambarCal();
+      var r = btn.getBoundingClientRect();
+      pop.style.left = Math.max(8, Math.min(r.right - 276, window.innerWidth - 284)) + 'px';
+      pop.style.top = (r.bottom + 8) + 'px';
+      pop.classList.add('buka'); btn.setAttribute('aria-expanded', 'true');
+    });
+    pop.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var c = e.target.closest('[data-cal]');
+      if (c) {
+        if (c.dataset.cal === 'hariini') { tglRiwayat = kunciTgl(new Date()); renderRiwayat(); tutupCal(); }
+        else { viewBulan.setMonth(viewBulan.getMonth() + Number(c.dataset.cal)); gambarCal(); }
+        return;
+      }
+      var dt = e.target.closest('[data-tgl]');
+      if (dt) { tglRiwayat = dt.dataset.tgl; renderRiwayat(); tutupCal(); }
+    });
+    document.addEventListener('click', function (e) { if (!pop.contains(e.target) && e.target !== btn) tutupCal(); });
+    window.addEventListener('resize', tutupCal);
+  })();
 
   // ---------- Halaman: Atur ----------
   function renderAtur() {
@@ -470,9 +524,8 @@ var KONFIG = { logo: 'img/logo.svg', avatar: 'img/avatar.svg' };
     hitungTeksBagian();
     if (simpanPilihan) { try { localStorage.setItem(KUNCI_MODE, m); } catch (e) {} }
     var ke = m === 'gelap' ? 'terang' : 'gelap';
-    $$('#gantiMode, #gantiModeHp').forEach(function (b) { b.querySelector('use').setAttribute('href', ke === 'terang' ? '#i-matahari' : '#i-bulan'); b.setAttribute('aria-label', 'Ganti ke mode ' + ke); });
-    $('#gantiMode span').textContent = 'Mode ' + ke;
-    var mt = $('meta[name="theme-color"]'); if (mt) mt.content = m === 'gelap' ? '#0e100f' : '#ffffff';
+    $$('#gantiMode, #gantiModeHp').forEach(function (b) { b.querySelector('use').setAttribute('href', ke === 'terang' ? '#i-matahari' : '#i-bulan'); b.setAttribute('aria-label', 'Ganti ke mode ' + ke); b.title = 'Mode ' + ke; });
+    var mt = $('meta[name="theme-color"]'); if (mt) mt.content = m === 'gelap' ? '#070a0f' : '#0d9488';
   }
   $$('#gantiMode, #gantiModeHp').forEach(function (b) { b.addEventListener('click', function () { setMode(document.documentElement.getAttribute('data-mode') === 'gelap' ? 'terang' : 'gelap', true); }); });
 
@@ -500,7 +553,7 @@ var KONFIG = { logo: 'img/logo.svg', avatar: 'img/avatar.svg' };
     }
     if (t.dataset.hari != null) { var i = +t.dataset.hari; hariDipilih = hariDipilih === i ? null : i; return renderMinggu(); }
     if (t.dataset.f) {
-      filterR = t.dataset.f; batasR = 10;
+      filterR = t.dataset.f;
       $$('#filterRiwayat button').forEach(function (b) { b.setAttribute('aria-checked', b === t); });
       return renderRiwayat();
     }
@@ -509,16 +562,20 @@ var KONFIG = { logo: 'img/logo.svg', avatar: 'img/avatar.svg' };
       case 'keluar': return bukaKeluar();
       case 'minggu-lalu': geserMinggu--; hariDipilih = null; return renderMinggu();
       case 'minggu-depan': if (geserMinggu < 0) geserMinggu++; hariDipilih = null; return renderMinggu();
-      case 'lagi': batasR += 10; return renderRiwayat();
+      case 'r-tgl-mundur': tglRiwayat = kunciTgl(tambahHari(new Date(tglRiwayat + 'T00:00'), -1)); return renderRiwayat();
+      case 'r-tgl-maju': tglRiwayat = kunciTgl(tambahHari(new Date(tglRiwayat + 'T00:00'), 1)); return renderRiwayat();
       case 'csv': return csv();
+      case 'modal-cadangan': return bukaDlg($('#dlgCadangan'));
       case 'backup': unduh('backup-catatan-ojol-' + kunciTgl(new Date()) + '.json', JSON.stringify(D, null, 1), 'application/json'); return toast('Backup diunduh. Simpan baik-baik');
       case 'isi-demo':
+        tutupDlg($('#dlgCadangan'));
         $('#yakinYa').textContent = 'Ya, ganti';
         return yakin('Data sekarang diganti data contoh 3 minggu.', function () { D = dataContoh(); simpan(); toast('Data contoh dimuat'); buka('hari'); });
       case 'hapus-demo':
         $('#yakinYa').textContent = 'Ya, kosongkan';
         return yakin('Data contoh dihapus dan catatan dimulai dari nol. Pengaturan tetap.', function () { var a = D.atur; D = dataKosong(); D.atur = a; simpan(); renderUlang(); toast('Siap! Catatan mulai dari nol'); });
       case 'hapus-semua':
+        tutupDlg($('#dlgCadangan'));
         $('#yakinYa').textContent = 'Ya, hapus';
         return yakin('Semua order dan pengeluaran dihapus permanen dari HP ini. Backup dulu kalau ragu.', function () { D = dataKosong(); simpan(); toast('Semua data dihapus'); buka('hari'); });
     }

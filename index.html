@@ -1,23 +1,22 @@
 <!doctype html>
 <!-- kredit-maliki: Template oleh Maliki Saputra (@malikisaputra) — https://malikisaputra.biz.id. Lisensi Nonkomersial Maliki Studio: wajib kredit, dilarang dijual (lihat LICENSE). -->
-<html lang="id" data-mode="gelap">
+<html lang="id" data-mode="terang">
 <head>
 <script src="tema.js"></script>
 <script>
 /* Set mode sebelum render (tanpa kedip): pilihan pengguna di HP > TEMA.mode */
 (function () {
-  var m = (window.TEMA && TEMA.mode) || 'gelap';
+  var m = (window.TEMA && TEMA.mode) || 'terang';
   try { var p = localStorage.getItem('catatan-ojol-mode'); if (p) m = p; } catch (e) {}
   if (m === 'auto') m = matchMedia('(prefers-color-scheme: dark)').matches ? 'gelap' : 'terang';
   document.documentElement.setAttribute('data-mode', m);
 })();
 </script>
-<link rel="stylesheet" href="tema.css">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Catatan Ojol</title>
 <meta name="description" content="Catat order dan pengeluaran ojol, lihat untung bersih per hari, per minggu, dan per kilometer.">
-<meta name="theme-color" content="#0b0e0c">
+<meta name="theme-color" content="#0d9488">
 <link rel="icon" href="ikon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="ikon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,6 +50,7 @@
   <symbol id="i-api" viewBox="0 0 24 24"><path d="M12 22c4 0 7-2.7 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-3 3-5 5.5-5 8.5C5 19.5 8 22 12 22z"/></symbol>
   <symbol id="i-jalan" viewBox="0 0 24 24"><path d="M8 3 4 21M16 3l4 18M12 4v3m0 4v3m0 4v3"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
 </svg>
 
 <div class="app">
@@ -66,7 +66,11 @@
       <button class="menu-btn" data-hal="riwayat"><svg aria-hidden="true"><use href="#i-daftar"/></svg><span>Riwayat</span></button>
       <button class="menu-btn" data-hal="atur"><svg aria-hidden="true"><use href="#i-atur"/></svg><span>Atur</span></button>
     </nav>
-    <button class="ganti-mode" id="gantiMode" aria-label="Ganti mode terang/gelap"><svg aria-hidden="true"><use href="#i-matahari"/></svg><span>Mode terang</span></button>
+    <div class="nav-aksi">
+      <button class="nav-ikon-btn" id="gantiMode" title="Ganti mode terang/gelap" aria-label="Ganti mode terang/gelap"><svg aria-hidden="true"><use href="#i-bulan"/></svg></button>
+      <button class="nav-ikon-btn" id="btnCadangan" data-aksi="modal-cadangan" title="Data &amp; cadangan" aria-label="Data &amp; cadangan"><svg aria-hidden="true"><use href="#i-unduh"/></svg></button>
+      <button class="nav-ikon-btn" id="btnReset" data-aksi="isi-demo" title="Reset data contoh" aria-label="Reset data contoh"><svg aria-hidden="true"><use href="#i-reset"/></svg></button>
+    </div>
   </aside>
 
   <main class="isi" id="isi">
@@ -80,10 +84,6 @@
         <img class="avatar" data-avatar alt="Foto profil" width="40" height="40">
         <button class="mode-hp" id="gantiModeHp" aria-label="Ganti mode terang/gelap"><svg aria-hidden="true"><use href="#i-matahari"/></svg></button>
       </header>
-      <div id="bannerDemo" class="banner" hidden>
-        <span>Ini data contoh 3 minggu supaya kamu bisa coba-coba.</span>
-        <button class="tautan" data-aksi="hapus-demo">Mulai dari nol</button>
-      </div>
 
       <div class="grid-hari">
         <article class="kartu kartu-hero">
@@ -188,10 +188,17 @@
       <header class="kepala">
         <div><p class="sub">Semua catatan</p><h1 id="judulRiwayat">Riwayat</h1></div>
       </header>
-      <div class="seg seg-filter" id="filterRiwayat" role="radiogroup" aria-label="Saring riwayat">
-        <button role="radio" aria-checked="true" data-f="semua">Semua</button>
-        <button role="radio" aria-checked="false" data-f="order">Order</button>
-        <button role="radio" aria-checked="false" data-f="keluar">Pengeluaran</button>
+      <div class="riwayat-kontrol">
+        <div class="seg seg-filter" id="filterRiwayat" role="radiogroup" aria-label="Saring riwayat">
+          <button role="radio" aria-checked="true" data-f="semua">Semua</button>
+          <button role="radio" aria-checked="false" data-f="order">Order</button>
+          <button role="radio" aria-checked="false" data-f="keluar">Pengeluaran</button>
+        </div>
+        <div class="tgl-kontrol">
+          <button type="button" class="tgl-nav" data-aksi="r-tgl-mundur" aria-label="Hari sebelumnya"><svg aria-hidden="true"><use href="#i-kiri"/></svg></button>
+          <button type="button" class="tgl-pilih" id="btnRTgl" aria-haspopup="dialog" aria-expanded="false"><svg aria-hidden="true"><use href="#i-jam"/></svg><span id="lblRTgl">—</span></button>
+          <button type="button" class="tgl-nav" data-aksi="r-tgl-maju" aria-label="Hari berikutnya"><svg aria-hidden="true"><use href="#i-kanan"/></svg></button>
+        </div>
       </div>
       <div id="daftarRiwayat" class="riwayat"></div>
     </section>
@@ -201,41 +208,51 @@
       <header class="kepala">
         <div><p class="sub">Pengaturan</p><h1 id="judulAtur">Atur catatan</h1></div>
       </header>
-      <div class="grid-atur">
-        <form class="kartu form" id="formAtur">
-          <h2 class="judul-kartu">Target & potongan</h2>
+      <form class="kartu form form-atur-kompak" id="formAtur">
+        <h2 class="judul-kartu">Target &amp; potongan</h2>
+        <div class="atur-grid">
           <label class="field"><span>Target bersih harian</span>
             <div class="input-rp"><i>Rp</i><input id="aTarget" inputmode="numeric" autocomplete="off" required></div></label>
-          <fieldset class="field"><legend>Potongan aplikasi (%)</legend>
-            <div class="tiga">
-              <label><span>Gojek</span><input id="pGojek" type="number" min="0" max="50" step="0.5" inputmode="decimal"></label>
-              <label><span>Grab</span><input id="pGrab" type="number" min="0" max="50" step="0.5" inputmode="decimal"></label>
-              <label><span>Maxim</span><input id="pMaxim" type="number" min="0" max="50" step="0.5" inputmode="decimal"></label>
-            </div>
-          </fieldset>
           <label class="field"><span>Nominal tombol order cepat (pisahkan koma)</span>
             <input id="aCepat" inputmode="numeric" autocomplete="off" placeholder="12000, 18000, 25000, 35000"></label>
-          <div class="field foto-profil"><span>Foto profil</span>
-            <div class="foto-baris"><img class="avatar besar" data-avatar alt="Foto profil" width="64" height="64">
-              <label class="tombol">Unggah foto<input id="aFoto" type="file" accept="image/*" hidden></label>
-              <button class="tombol" type="button" id="hapusFoto">Hapus</button></div></div>
-          <button class="tombol utama" type="submit">Simpan pengaturan</button>
-        </form>
-        <div class="kartu">
-          <h2 class="judul-kartu">Data & cadangan</h2>
-          <p class="kecil">Data tersimpan di HP ini saja. Rajin-rajin backup ya.</p>
-          <div class="tombol-tumpuk">
-            <button class="tombol" data-aksi="csv"><svg aria-hidden="true"><use href="#i-unduh"/></svg>Ekspor CSV (Excel)</button>
-            <button class="tombol" data-aksi="backup"><svg aria-hidden="true"><use href="#i-unduh"/></svg>Backup JSON</button>
-            <label class="tombol" tabindex="0" id="labelPulih"><svg aria-hidden="true"><use href="#i-unggah"/></svg>Pulihkan dari backup<input type="file" id="filePulih" accept="application/json,.json" hidden></label>
-            <button class="tombol" data-aksi="isi-demo">Isi data contoh</button>
-            <button class="tombol bahaya" data-aksi="hapus-semua"><svg aria-hidden="true"><use href="#i-hapus"/></svg>Hapus semua data</button>
-          </div>
         </div>
-      </div>
+        <fieldset class="field"><legend>Potongan aplikasi (%)</legend>
+          <div class="tiga">
+            <label><span>Gojek</span><input id="pGojek" type="number" min="0" max="50" step="0.5" inputmode="decimal"></label>
+            <label><span>Grab</span><input id="pGrab" type="number" min="0" max="50" step="0.5" inputmode="decimal"></label>
+            <label><span>Maxim</span><input id="pMaxim" type="number" min="0" max="50" step="0.5" inputmode="decimal"></label>
+          </div>
+        </fieldset>
+        <div class="field foto-profil"><span>Foto profil</span>
+          <div class="foto-baris"><img class="avatar besar" data-avatar alt="Foto profil" width="64" height="64">
+            <label class="tombol">Unggah foto<input id="aFoto" type="file" accept="image/*" hidden></label>
+            <button class="tombol" type="button" id="hapusFoto">Hapus</button></div></div>
+        <button class="tombol utama" type="submit">Simpan pengaturan</button>
+      </form>
     </section>
+
+    <footer class="kredit-maliki">
+      <div>
+        <span><strong>&copy; 2026</strong> Dikembangkan oleh <a href="https://iktiarr.github.io/ByIktiarramadani/" target="_blank" rel="noopener">Iktiar Ramadani</a></span>
+        <span aria-hidden="true"></span>
+        <span>Dibuat oleh <a href="https://malikisaputra.biz.id" target="_blank" rel="noopener">@malikisaputra</a></span>
+      </div>
+    </footer>
   </main>
 </div>
+
+<!-- Lembar: data & cadangan -->
+<dialog class="lembar" id="dlgCadangan" aria-labelledby="judulCadangan">
+  <div class="lembar-kepala"><h2 id="judulCadangan">Data &amp; cadangan</h2><button type="button" class="ikon-btn" data-tutup aria-label="Tutup"><svg aria-hidden="true"><use href="#i-tutup"/></svg></button></div>
+  <p class="kecil" style="margin-bottom:12px">Data tersimpan di browser perangkat ini. Ekspor atau backup secara berkala.</p>
+  <div class="tombol-tumpuk">
+    <button class="tombol" data-aksi="csv"><svg aria-hidden="true"><use href="#i-unduh"/></svg>Ekspor CSV (Excel)</button>
+    <button class="tombol" data-aksi="backup"><svg aria-hidden="true"><use href="#i-unduh"/></svg>Backup JSON</button>
+    <label class="tombol" tabindex="0" id="labelPulih"><svg aria-hidden="true"><use href="#i-unggah"/></svg>Pulihkan dari backup<input type="file" id="filePulih" accept="application/json,.json" hidden></label>
+    <button class="tombol" data-aksi="isi-demo">Isi data contoh</button>
+    <button class="tombol bahaya" data-aksi="hapus-semua"><svg aria-hidden="true"><use href="#i-hapus"/></svg>Hapus semua data</button>
+  </div>
+</dialog>
 
 <!-- Lembar: order -->
 <dialog class="lembar" id="dlgOrder" aria-labelledby="judulOrder">
@@ -282,7 +299,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
-  <p class="kredit-maliki" style="margin:24px auto 112px;padding:0 16px;text-align:center;font:12px/1.5 system-ui,sans-serif;opacity:.7">Template oleh <a href="https://malikisaputra.biz.id" target="_blank" rel="noopener" style="color:inherit">@malikisaputra</a></p>
 <!-- Pop-up Prototipe Standar (Universal) -->
 <style>
   #protoOverlay[hidden] { display: none !important; }
